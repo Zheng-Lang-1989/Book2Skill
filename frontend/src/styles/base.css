@@ -1,0 +1,68 @@
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: var(--fz-body);
+  font-weight: var(--fw-regular);
+  color: var(--c-text);
+  background:
+    radial-gradient(circle at 14% 12%, rgba(86, 204, 255, 0.18), transparent 26%),
+    radial-gradient(circle at 82% 0%, rgba(155, 123, 255, 0.22), transparent 30%),
+    linear-gradient(160deg, #070d1b 0%, #050912 46%, #04070e 100%);
+  font-family: Inter, "Microsoft YaHei", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  letter-spacing: 0.2px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--c-primary);
+  text-decoration: none;
+}
+
+.page {
+  padding: var(--sp-3) var(--sp-2) var(--sp-4);
+}
+
+.container {
+  max-width: var(--page-max);
+  margin: 0 auto;
+}
+
+.title {
+  font-size: var(--fz-title);
+  font-weight: var(--fw-bold);
+}
+
+.hint {
+  font-size: var(--fz-hint);
+  color: var(--c-text-secondary);
+}
+
+.glass-card {
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft), var(--shadow-glow);
+  backdrop-filter: blur(10px);
+}
+
+.cyber-button {
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.3px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--fz-hint);
+  border: 1px solid var(--c-border);
+  background: rgba(17, 30, 56, 0.7);
+}
+

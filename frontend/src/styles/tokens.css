@@ -1,0 +1,64 @@
+:root {
+  /* Futuristic dark palette */
+  --c-primary: #56ccff;
+  --c-primary-strong: #2da8ff;
+  --c-accent: #9b7bff;
+  --c-success: #24d89b;
+  --c-warning: #ffbe5c;
+  --c-danger: #ff6f9f;
+
+  --c-text: #eaf4ff;
+  --c-text-secondary: #9db2c9;
+  --c-border: rgba(121, 154, 191, 0.22);
+  --c-bg: #0a1020;
+  --c-bg-soft: #060a16;
+  --c-panel: rgba(15, 25, 45, 0.76);
+  --c-panel-strong: rgba(10, 19, 36, 0.9);
+  --c-glow: rgba(86, 204, 255, 0.35);
+
+  /* Spacing */
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+
+  /* Typography */
+  --fz-title: 20px;
+  --fz-body: 14px;
+  --fz-hint: 12px;
+  --fw-regular: 400;
+  --fw-bold: 700;
+
+  /* Layout */
+  --header-h: 68px;
+  --page-max: 1240px;
+  --upload-card-w: 920px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-soft: 0 12px 28px rgba(2, 8, 24, 0.45);
+  --shadow-glow: 0 0 0 1px rgba(86, 204, 255, 0.16), 0 0 40px rgba(86, 204, 255, 0.12);
+}
+
+/* Element Plus variable overrides */
+:root {
+  --el-color-primary: var(--c-primary);
+  --el-color-primary-light-3: #79d9ff;
+  --el-color-primary-light-5: #9fe4ff;
+  --el-color-primary-dark-2: #2da8ff;
+  --el-color-success: var(--c-success);
+  --el-color-warning: var(--c-warning);
+  --el-color-danger: var(--c-danger);
+  --el-bg-color: var(--c-panel);
+  --el-bg-color-overlay: var(--c-panel-strong);
+  --el-fill-color-blank: rgba(16, 26, 49, 0.92);
+  --el-fill-color-light: rgba(16, 26, 49, 0.82);
+  --el-border-color: var(--c-border);
+  --el-border-color-light: rgba(121, 154, 191, 0.2);
+  --el-text-color-primary: var(--c-text);
+  --el-text-color-regular: var(--c-text-secondary);
+  --el-text-color-placeholder: #7992ad;
+  --el-mask-color: rgba(3, 8, 20, 0.65);
+  --el-border-radius-base: var(--radius-sm);
+}
+
