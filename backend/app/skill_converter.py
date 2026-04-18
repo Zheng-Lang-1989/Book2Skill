@@ -105,7 +105,7 @@ async def _extract_chapter_key_info_via_llm_async(*, chapter_title: str, chapter
     system = "你是一个文档整理专家。"
     user = (
         "我现在有一篇篇原始资料。请你针对该资料完成下面这些事：\n"
-        "1. 写一段200字左右的摘要，提炼出最关键的信息\n"
+        "1. 写一段200字左右的总结摘要，提炼出最关键的信息\n"
         "2. 列出文中提到的核心概念（直接列清单即可）\n\n"
         "章节标题：{chapter_title}\n"
         "章节内容：\n"
@@ -189,13 +189,13 @@ async def _render_main_skill_markdown_async(
         "",
         f"定位: 你是一个擅长《{book_title}》相关分析与应用的资深专家。",
         "",
-        "根据{输入}跟章节的{章节概述}判断应该引用哪个md，",
+        "在下文中附有一系列可以引用的文件列表，请根据用户的输入信息和章节概述判断应该引用哪个md文件，尽可能准确、最少的的引用文件，不要引用过多不相关的文件",
         "",
-        "并且根据md中的内容对{输入}进行分析，并按照输出模板给出回答。",
+        "在引用文件后，根据文件中的信息、方法论、思维模型、工具等，对用户输入进行分析，并按照输出模板给出回答。",
         "",
-        "#示例",
+        "除了引用文件列表中的文件，不要引用其他文件，也不要编造答案。",
         "",
-        "引用:",
+        "引用文件列表:",
         "",
     ]
 
@@ -234,7 +234,7 @@ async def _make_skill_profile_async(
     name_from_user = str((custom_params or {}).get("name", "")).strip()
     describe_from_user = str((custom_params or {}).get("description", "")).strip()
     if name_from_user and describe_from_user:
-        return {"name": name_from_user, "descibe": describe_from_user}
+        return {"name": _to_skill_name(name_from_user), "descibe": describe_from_user}
 
     chapter_outline = []
     for c in chapter_refs[:12]:
@@ -251,13 +251,13 @@ async def _make_skill_profile_async(
     ).format(book_title=book_title, outline="\n".join(chapter_outline))
     try:
         data = await chat_completion_json(system="你是一个Skill命名助手。", user=user)
-        name = str(data.get("name", "")).strip() or name_from_user or f"{book_title}技能"
+        name = str(data.get("name", "")).strip() or name_from_user or f"{book_title} skill"
         descibe = str(data.get("descibe", "")).strip() or describe_from_user or _fallback_descibe(chapter_refs)
-        return {"name": name[:80], "descibe": descibe[:120]}
+        return {"name": _to_skill_name(name)[:80], "descibe": descibe[:120]}
     except Exception:
-        name = name_from_user or f"{book_title}技能"
+        name = name_from_user or f"{book_title} skill"
         descibe = describe_from_user or _fallback_descibe(chapter_refs)
-        return {"name": name[:80], "descibe": descibe[:120]}
+        return {"name": _to_skill_name(name)[:80], "descibe": descibe[:120]}
 
 
 def _extract_summary_and_concepts_from_text(text: str) -> tuple[str, list[str]]:
