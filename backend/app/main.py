@@ -96,6 +96,7 @@ def _error_text(exc: Exception, *, fallback: str) -> str:
 
 def _classify_error(error_msg: str | None) -> dict[str, str]:
     msg = (error_msg or "").strip()
+    msg_lower = msg.lower()
     if not msg:
         return {"error_category": "", "retry_advice": ""}
 
@@ -128,12 +129,12 @@ def _classify_error(error_msg: str | None) -> dict[str, str]:
         "未知异常",
     ]
 
-    if any(k in msg for k in user_fixable_keywords):
+    if any(k.lower() in msg_lower for k in user_fixable_keywords):
         return {
             "error_category": "user_fixable",
             "retry_advice": "请先修正文档内容或格式（例如保证文本可提取、结构完整）后再重试转换。",
         }
-    if any(k in msg for k in system_keywords):
+    if any(k.lower() in msg_lower for k in system_keywords):
         return {
             "error_category": "system",
             "retry_advice": "系统处理异常，建议稍后重试；若持续失败，请检查LLM配置、网络连通性与服务日志。",
@@ -420,7 +421,7 @@ async def _do_convert(file_id: str, parse_path: str, custom_params: dict) -> Non
             out_dir = skill_dir() / file_id
             ensure_dir(out_dir)
 
-            root_path = out_dir / "skill.md"
+            root_path = out_dir / "SKILL.md"
             root_path.write_text(root_md, encoding="utf-8")
             for fn, content in modules.items():
                 (out_dir / fn).write_text(content, encoding="utf-8")
@@ -559,7 +560,7 @@ async def download(token: str | None = None, skill_file_path: str | None = None,
     p = _safe_file_path_or_fail(path, missing_message="文件不存在")
 
     # Prefer returning a conversion bundle (root + chapters) when available.
-    if p.suffix.lower() == ".md" and p.name == "skill.md":
+    if p.suffix.lower() == ".md" and p.name == "SKILL.md":
         bundle_members = _collect_bundle_members(p)
         # If chapter refs exist, return zip bundle; else keep legacy single-file behavior.
         if len(bundle_members) > 1:
@@ -575,7 +576,7 @@ async def download(token: str | None = None, skill_file_path: str | None = None,
                 headers={"Content-Disposition": f"attachment; filename={zip_name}"},
             )
 
-    safe_name = _latin1_safe_filename(p.name, "skill.md")
+    safe_name = _latin1_safe_filename(p.name, "SKILL.md")
     return FileResponse(path=p, media_type="text/markdown; charset=utf-8", filename=safe_name)
 
 
