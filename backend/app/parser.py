@@ -66,7 +66,8 @@ def parse_to_markdown(source_path: Path) -> str:
         if md:
             return md
     except ModuleNotFoundError as e:
-        od_err = e
+        # PRD 提及的 opendataloader 在多数环境未安装；PyPI 也无同名稳定包，避免误导性双重报错。
+        od_err = None if getattr(e, "name", None) == "opendataloader" else e
     except Exception as e:
         od_err = e
 
@@ -136,16 +137,66 @@ def _parse_pdf_pymupdf(source_path: Path) -> str:
 
 def _parse_epub_ebooklib(source_path: Path) -> str:
     from bs4 import BeautifulSoup
+    import ebooklib
     from ebooklib import epub
 
+    # ebooklib 将 ITEM_* 放在包根上；部分旧文档/代码误写为 epub.ITEM_DOCUMENT。
+    item_document = getattr(epub, "ITEM_DOCUMENT", None) or ebooklib.ITEM_DOCUMENT
+
     book = epub.read_epub(str(source_path))
-    out: list[str] = []
+
+    def _clean_text(text: str) -> str:
+        lines = [ln.strip() for ln in (text or "").splitlines()]
+        keep: list[str] = []
+        prev_blank = False
+        for ln in lines:
+            if not ln:
+                if not prev_blank:
+                    keep.append("")
+                prev_blank = True
+                continue
+            keep.append(ln)
+            prev_blank = False
+        return "\n".join(keep).strip()
+
+    def _pick_title(soup: BeautifulSoup, fallback: str) -> str:
+        for selector in ("h1", "h2", "h3", "title"):
+            tag = soup.find(selector)
+            if tag:
+                title = " ".join(tag.get_text(" ", strip=True).split())
+                if title:
+                    return title[:120]
+        return fallback
+
+    # Prefer EPUB spine order to preserve reading sequence.
+    ordered_doc_items = []
+    seen_ids: set[str] = set()
+    for spine_entry in getattr(book, "spine", []) or []:
+        item_id = spine_entry[0] if isinstance(spine_entry, (list, tuple)) and spine_entry else None
+        if not item_id:
+            continue
+        item = book.get_item_with_id(item_id)
+        if item and item.get_type() == item_document:
+            ordered_doc_items.append(item)
+            seen_ids.add(item_id)
+
     for item in book.get_items():
-        if item.get_type() == epub.ITEM_DOCUMENT:
-            soup = BeautifulSoup(item.get_content(), "html.parser")
-            text = soup.get_text("\n")
-            if text:
-                out.append(text.strip())
+        if item.get_type() != item_document:
+            continue
+        item_id = getattr(item, "id", None) or ""
+        if item_id and item_id in seen_ids:
+            continue
+        ordered_doc_items.append(item)
+
+    out: list[str] = []
+    for idx, item in enumerate(ordered_doc_items, start=1):
+        soup = BeautifulSoup(item.get_content(), "html.parser")
+        text = _clean_text(soup.get_text("\n"))
+        if not text:
+            continue
+        fallback_title = getattr(item, "get_name", lambda: "")() or f"章节 {idx}"
+        title = _pick_title(soup, fallback=fallback_title)
+        out.append(f"## {title}\n\n{text}")
     md = "\n\n".join([x for x in out if x]).strip()
     if not md:
         raise ValueError("EPUB未提取到可用文本（可能是空内容或解析失败）")

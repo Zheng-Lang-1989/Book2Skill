@@ -179,11 +179,15 @@ async def _render_main_skill_markdown_async(
 ) -> str:
     profile = await _make_skill_profile_async(book_title=book_title, chapter_refs=chapter_refs, custom_params=custom_params)
     name = profile["name"]
-    descibe = profile["descibe"]
+    description = profile["description"]
 
     lines: list[str] = [
+        "---",
         f"name: {name}",
-        f"descibe: {descibe}",
+        f"description: {description}",
+   
+        "",
+        "---",
         "",
         "#约束",
         "",
@@ -201,7 +205,7 @@ async def _render_main_skill_markdown_async(
 
     for c in chapter_refs:
         concept_text = "、".join((c.get("concepts") or [])[:3]).strip() and (c.get("summary") or "").strip()
-        concept_text = concept_text[:120] if concept_text else "本章主题相关内容"
+        concept_text = concept_text[:200] if concept_text else "本章主题相关内容"
         lines.extend(
             [
                 f"章节{c['index']}",
@@ -234,7 +238,7 @@ async def _make_skill_profile_async(
     name_from_user = str((custom_params or {}).get("name", "")).strip()
     describe_from_user = str((custom_params or {}).get("description", "")).strip()
     if name_from_user and describe_from_user:
-        return {"name": _to_skill_name(name_from_user), "descibe": describe_from_user}
+        return {"name": _to_skill_name(name_from_user), "description": describe_from_user}
 
     chapter_outline = []
     for c in chapter_refs[:12]:
@@ -244,20 +248,24 @@ async def _make_skill_profile_async(
     user = (
         "请基于以下书籍章节摘要，生成Skill主文件需要的两个字段：\n"
         "1) name: 书籍内容抽象后的技能名称（中文，尽量简短）\n"
-        "2) descibe: 精确的触发关键词（中文，逗号分隔，8-20个字）\n"
-        "仅输出JSON：{{\"name\":\"...\",\"descibe\":\"...\"}}\n\n"
+        "2) description: 精确的触发关键词（中文，逗号分隔，8-20个字）\n"
+        "仅输出JSON：{{\"name\":\"...\",\"description\":\"...\"}}\n\n"
         "书名：{book_title}\n"
         "章节摘要：\n{outline}"
     ).format(book_title=book_title, outline="\n".join(chapter_outline))
     try:
         data = await chat_completion_json(system="你是一个Skill命名助手。", user=user)
         name = str(data.get("name", "")).strip() or name_from_user or f"{book_title} skill"
-        descibe = str(data.get("descibe", "")).strip() or describe_from_user or _fallback_descibe(chapter_refs)
-        return {"name": _to_skill_name(name)[:80], "descibe": descibe[:120]}
+        description_val = (
+            str(data.get("description", "") or data.get("descibe", "")).strip()
+            or describe_from_user
+            or _fallback_description(chapter_refs)
+        )
+        return {"name": _to_skill_name(name)[:80], "description": description_val[:120]}
     except Exception:
         name = name_from_user or f"{book_title} skill"
-        descibe = describe_from_user or _fallback_descibe(chapter_refs)
-        return {"name": _to_skill_name(name)[:80], "descibe": descibe[:120]}
+        description_val = describe_from_user or _fallback_description(chapter_refs)
+        return {"name": _to_skill_name(name)[:80], "description": description_val[:120]}
 
 
 def _extract_summary_and_concepts_from_text(text: str) -> tuple[str, list[str]]:
@@ -306,7 +314,7 @@ def _heuristic_concepts(text: str) -> list[str]:
     return concepts
 
 
-def _fallback_descibe(chapter_refs: list[dict[str, Any]]) -> str:
+def _fallback_description(chapter_refs: list[dict[str, Any]]) -> str:
     words: list[str] = []
     for c in chapter_refs:
         for w in (c.get("concepts") or [])[:2]:
